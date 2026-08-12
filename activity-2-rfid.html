@@ -8,7 +8,7 @@ body{margin:0;font-family:Arial;background:#06131c;color:#fff}.app{max-width:900
 .flow{text-align:center;background:#081c27;padding:14px;border-radius:12px}.node{display:inline-block;background:#173d50;padding:8px;margin:3px;border-radius:8px}.arr{color:#39e6ff}
 input{width:100%;padding:11px;box-sizing:border-box;background:#071a24;color:#fff;border:1px solid #55717e;border-radius:8px}
 button{padding:12px 15px;border:0;border-radius:9px;margin:4px;font-weight:bold}.p{background:#39e6ff}.g{background:#39e66b}.d{background:#44535c;color:#fff}
-.camera{background:#000;border-radius:12px;min-height:240px;overflow:hidden}.camera video{width:100%;display:block}.ph{min-height:240px;display:flex;align-items:center;justify-content:center;text-align:center;color:#9bb0b9}
+.camera{background:#000;border-radius:12px;min-height:240px;overflow:hidden}.camera video{width:100%;display:block;background:#111;min-height:240px;object-fit:cover}.camera canvas{width:100%;display:none;background:#111}.ph{min-height:240px;display:flex;align-items:center;justify-content:center;text-align:center;color:#9bb0b9}
 .controls{text-align:center}#result{padding:16px;border-radius:12px;background:#17252d;line-height:1.5}.pass{background:#10452a!important}.fail{background:#52212a!important}.warn{background:#4a3a12!important}
 .small{font-size:12px;color:#b9c9cf;line-height:1.5}.ref{width:100%;border-radius:10px;margin-top:10px}
 @media(max-width:650px){.grid{grid-template-columns:1fr}}
@@ -31,7 +31,7 @@ button{padding:12px 15px;border:0;border-radius:9px;margin:4px;font-weight:bold}
 <div class="card"><h2>🔑 Gemini API Key</h2><input id="key" type="password" placeholder="Tampal Gemini API key">
 <p class="small">Prototype sahaja. Jangan simpan API key dalam GitHub untuk penggunaan kelas sebenar.</p></div>
 
-<div class="card"><h2>📷 Scan Litar Pelajar</h2><div class="camera"><video id="v" autoplay playsinline muted></video><div id="ph" class="ph">Tekan BUKA KAMERA.</div></div>
+<div class="card"><h2>📷 Scan Litar Pelajar</h2><div class="camera"><video id="v" autoplay playsinline muted width="640" height="480"></video><canvas id="previewCanvas"></canvas><div id="ph" class="ph">Tekan BUKA KAMERA.</div></div>
 <div class="controls"><button class="p" id="start">📷 BUKA KAMERA</button><button class="g" id="scan" disabled>🧠 CHECK RFID SPI AI</button><button class="d" id="stop" disabled>TUTUP</button></div></div>
 
 <div class="card"><h2>🎯 Keputusan AI</h2><div id="result">Belum diperiksa.</div></div>
@@ -41,28 +41,46 @@ let stream=null;const v=document.getElementById('v'),ph=document.getElementById(
 function show(x,c=''){res.className=c;res.innerHTML=x}
 start.onclick=async()=>{
  try{
-  if(!window.isSecureContext){show('🔴 Kamera perlukan HTTPS. Buka melalui GitHub Pages (https://...).','fail');return}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){show('🔴 Browser ini tidak menyokong akses kamera. Guna Chrome/Edge.','fail');return}
-  if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}
-  show('🟡 Meminta akses kamera...');
-  stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+  if(!window.isSecureContext){show('🔴 Kamera perlukan HTTPS. Buka link GitHub Pages yang bermula https://.','fail');return}
+  if(!navigator.mediaDevices?.getUserMedia){show('🔴 Browser tidak menyokong kamera. Guna Chrome/Edge.','fail');return}
+  if(stream){stream.getTracks().forEach(t=>t.stop())}
+  show('🟡 Membuka kamera...');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
   v.srcObject=stream;
   v.style.display='block';
   ph.style.display='none';
+
+  await new Promise(resolve=>{
+    if(v.readyState>=2) resolve();
+    else v.onloadedmetadata=()=>resolve();
+  });
   await v.play();
-  scan.disabled=false;
-  stop.disabled=false;
-  show('🟢 Kamera AKTIF. Sekarang halakan kamera kepada ESP32 + RC522 + semua wayar.');
+
+  const track=stream.getVideoTracks()[0];
+  const settings=track.getSettings ? track.getSettings() : {};
+  show('🟢 KAMERA AKTIF<br><small>'+((settings.width||'')+' × '+(settings.height||''))+' — '+(settings.facingMode||'camera')+'</small>');
+  scan.disabled=false;stop.disabled=false;
+
+  // Continuously mirror frames to a canvas as a preview fallback.
+  const pc=document.getElementById('previewCanvas');
+  const ctx=pc.getContext('2d');
+  function drawPreview(){
+    if(!stream) return;
+    if(v.videoWidth && v.videoHeight){
+      pc.width=v.videoWidth; pc.height=v.videoHeight;
+      ctx.drawImage(v,0,0,pc.width,pc.height);
+    }
+    requestAnimationFrame(drawPreview);
+  }
+  drawPreview();
  }catch(e){
-  let msg=e&&e.name?e.name+': '+e.message:'Ralat kamera tidak diketahui';
-  if(e.name==='NotAllowedError') msg='Akses kamera ditolak. Tekan ikon 🔒 pada alamat laman → Camera → Allow → refresh.';
-  else if(e.name==='NotFoundError') msg='Kamera tidak dijumpai pada peranti.';
-  else if(e.name==='NotReadableError') msg='Kamera sedang digunakan oleh aplikasi lain. Tutup Camera/WhatsApp/Meet dan cuba lagi.';
-  else if(e.name==='SecurityError') msg='Browser menyekat kamera. Pastikan laman dibuka melalui HTTPS.';
+  let msg=e?.name+': '+(e?.message||'');
+  if(e?.name==='NotAllowedError') msg='Akses kamera ditolak. Benarkan Camera untuk laman ini.';
+  if(e?.name==='NotReadableError') msg='Kamera sedang digunakan aplikasi lain. Tutup aplikasi kamera/Meet/WhatsApp.';
   show('🔴 KAMERA GAGAL<br><small>'+msg+'</small>','fail');
  }
 };
-stop.onclick=()=>{if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}v.srcObject=null;ph.style.display='flex';scan.disabled=true;stop.disabled=true};
+stop.onclick=()=>{if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}v.srcObject=null;document.getElementById('previewCanvas').style.display='none';v.style.display='none';ph.style.display='flex';scan.disabled=true;stop.disabled=true};
 scan.onclick=async()=>{
  const key=document.getElementById('key').value.trim();if(!key)return show('🟠 Masukkan Gemini API key dahulu.','warn');
  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const data=c.toDataURL('image/jpeg',.9).split(',')[1];
