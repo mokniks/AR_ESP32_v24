@@ -1,0 +1,77 @@
+<!doctype html><html lang="ms"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aktiviti 2 — ESP32 RC522 SPI</title>
+<style>
+body{margin:0;font-family:Arial;background:#06131c;color:#fff}.app{max-width:900px;margin:auto;padding:16px}
+.card{background:#102734;border-radius:18px;padding:18px;margin-bottom:14px}h1{text-align:center;color:#39e6ff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pin{background:#0b202c;padding:11px;border-radius:9px}.pin b{color:#39e6ff}
+.flow{text-align:center;background:#081c27;padding:14px;border-radius:12px}.node{display:inline-block;background:#173d50;padding:8px;margin:3px;border-radius:8px}.arr{color:#39e6ff}
+input{width:100%;padding:11px;box-sizing:border-box;background:#071a24;color:#fff;border:1px solid #55717e;border-radius:8px}
+button{padding:12px 15px;border:0;border-radius:9px;margin:4px;font-weight:bold}.p{background:#39e6ff}.g{background:#39e66b}.d{background:#44535c;color:#fff}
+.camera{background:#000;border-radius:12px;min-height:240px;overflow:hidden}.camera video{width:100%;display:block}.ph{min-height:240px;display:flex;align-items:center;justify-content:center;text-align:center;color:#9bb0b9}
+.controls{text-align:center}#result{padding:16px;border-radius:12px;background:#17252d;line-height:1.5}.pass{background:#10452a!important}.fail{background:#52212a!important}.warn{background:#4a3a12!important}
+.small{font-size:12px;color:#b9c9cf;line-height:1.5}.ref{width:100%;border-radius:10px;margin-top:10px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}}
+</style></head><body><div class="app">
+<div class="card"><h1>🪪 AKTIVITI 2 — ESP32 + RC522 SPI</h1>
+<p style="text-align:center">AI Circuit Checker — Semak sambungan RFID RC522</p>
+<div class="flow"><span class="node">ESP32</span><span class="arr">→</span><span class="node">SPI</span><span class="arr">→</span><span class="node">RC522</span></div></div>
+
+<div class="card"><h2>🔌 Sambungan sasaran</h2><div class="grid">
+<div class="pin"><b>GPIO5</b> → RC522 <b>SDA/SS</b></div>
+<div class="pin"><b>GPIO18</b> → RC522 <b>SCK</b></div>
+<div class="pin"><b>GPIO23</b> → RC522 <b>MOSI</b></div>
+<div class="pin"><b>GPIO19</b> → RC522 <b>MISO</b></div>
+<div class="pin"><b>GPIO27</b> → RC522 <b>RST</b></div>
+<div class="pin"><b>3.3V</b> → RC522 <b>3.3V</b></div>
+<div class="pin"><b>GND</b> → RC522 <b>GND</b></div></div>
+<p class="small">Untuk aktiviti ini kita guna pemetaan GPIO ESP32 standard yang kita tetapkan: SS=5, SCK=18, MOSI=23, MISO=19, RST=27.</p>
+<img class="ref" src="rfid-reference.png" alt="Rajah rujukan RC522"></div>
+
+<div class="card"><h2>🔑 Gemini API Key</h2><input id="key" type="password" placeholder="Tampal Gemini API key">
+<p class="small">Prototype sahaja. Jangan simpan API key dalam GitHub untuk penggunaan kelas sebenar.</p></div>
+
+<div class="card"><h2>📷 Scan Litar Pelajar</h2><div class="camera"><video id="v" autoplay playsinline muted></video><div id="ph" class="ph">Tekan BUKA KAMERA.</div></div>
+<div class="controls"><button class="p" id="start">📷 BUKA KAMERA</button><button class="g" id="scan" disabled>🧠 CHECK RFID SPI AI</button><button class="d" id="stop" disabled>TUTUP</button></div></div>
+
+<div class="card"><h2>🎯 Keputusan AI</h2><div id="result">Belum diperiksa.</div></div>
+</div>
+<script>
+let stream=null;const v=document.getElementById('v'),ph=document.getElementById('ph'),scan=document.getElementById('scan'),stop=document.getElementById('stop'),res=document.getElementById('result');
+function show(x,c=''){res.className=c;res.innerHTML=x}
+start.onclick=async()=>{
+ try{
+  if(!window.isSecureContext){show('🔴 Kamera perlukan HTTPS. Buka melalui GitHub Pages (https://...).','fail');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){show('🔴 Browser ini tidak menyokong akses kamera. Guna Chrome/Edge.','fail');return}
+  if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}
+  show('🟡 Meminta akses kamera...');
+  stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+  v.srcObject=stream;
+  v.style.display='block';
+  ph.style.display='none';
+  await v.play();
+  scan.disabled=false;
+  stop.disabled=false;
+  show('🟢 Kamera AKTIF. Sekarang halakan kamera kepada ESP32 + RC522 + semua wayar.');
+ }catch(e){
+  let msg=e&&e.name?e.name+': '+e.message:'Ralat kamera tidak diketahui';
+  if(e.name==='NotAllowedError') msg='Akses kamera ditolak. Tekan ikon 🔒 pada alamat laman → Camera → Allow → refresh.';
+  else if(e.name==='NotFoundError') msg='Kamera tidak dijumpai pada peranti.';
+  else if(e.name==='NotReadableError') msg='Kamera sedang digunakan oleh aplikasi lain. Tutup Camera/WhatsApp/Meet dan cuba lagi.';
+  else if(e.name==='SecurityError') msg='Browser menyekat kamera. Pastikan laman dibuka melalui HTTPS.';
+  show('🔴 KAMERA GAGAL<br><small>'+msg+'</small>','fail');
+ }
+};
+stop.onclick=()=>{if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}v.srcObject=null;ph.style.display='flex';scan.disabled=true;stop.disabled=true};
+scan.onclick=async()=>{
+ const key=document.getElementById('key').value.trim();if(!key)return show('🟠 Masukkan Gemini API key dahulu.','warn');
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const data=c.toDataURL('image/jpeg',.9).split(',')[1];
+ show('🟡 AI sedang memeriksa sambungan SPI RC522...');
+ const prompt=`Periksa FOTO litar ESP32 + RFID RC522. TARGET TEPAT: GPIO5->RC522 SDA/SS; GPIO18->SCK; GPIO23->MOSI; GPIO19->MISO; GPIO27->RST; ESP32 3.3V->RC522 3.3V; ESP32 GND->RC522 GND. Jangan anggap betul hanya kerana komponen wujud. Cari bukti visual wayar dan titik sambungan. Jika pin/sambungan tidak jelas, status UNCERTAIN. Jawab JSON sahaja: {"status":"CORRECT|INCORRECT|UNCERTAIN","confidence":0-100,"summary":"...","errors":["..."],"checks":{"ss":true,"sck":true,"mosi":true,"miso":true,"rst":true,"vcc":true,"gnd":true}}. Jika salah, nyatakan pin yang salah dan sambungan yang sepatutnya.`;
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},{inlineData:{mimeType:'image/jpeg',data:data}}]}]})});const o=await r.json();if(!r.ok)throw Error(o?.error?.message||'API error');let t=o?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';t=t.replace(/```json|```/g,'').trim();const j=JSON.parse(t);const rows=Object.entries(j.checks||{}).map(([k,val])=>(val?'✅ ':'❌ ')+k.toUpperCase()).join('<br>');
+ if(j.status==='CORRECT')show('🟢 <b>CIRCUIT CORRECT</b><br>'+j.summary+'<br><br>'+rows+'<br><br>Confidence: '+j.confidence+'%','pass');
+ else if(j.status==='INCORRECT')show('🔴 <b>CIRCUIT SALAH</b><br>'+j.summary+'<br><br>'+(j.errors||[]).map(x=>'❌ '+x).join('<br>')+'<br><br>'+rows+'<br><br>Confidence: '+j.confidence+'%','fail');
+ else show('🟠 <b>UNCERTAIN</b><br>'+j.summary+'<br><br>'+rows+'<br><br>Confidence: '+j.confidence+'%','warn');
+ }catch(e){show('🔴 AI gagal menganalisis.<br><small>'+e.message+'</small>','fail')}
+};
+</script></body></html>

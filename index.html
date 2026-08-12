@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AR ESP32 - Semua Pin Interaktif</title>
+<script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-family:Arial,sans-serif}
+#status{position:fixed;top:12px;left:12px;right:12px;z-index:1000;background:rgba(0,0,0,.84);color:#fff;padding:12px;border-radius:14px;text-align:center;font-size:15px;pointer-events:none}
+#tip{position:fixed;bottom:12px;left:12px;right:12px;z-index:1000;background:rgba(0,0,0,.72);color:#fff;padding:10px;border-radius:10px;text-align:center;font-size:13px;pointer-events:none}
+#info{display:none;position:fixed;left:7%;right:7%;bottom:70px;z-index:3000;background:#071c2b;color:white;border:2px solid #00d9ff;border-radius:16px;padding:18px;text-align:center;box-shadow:0 8px 30px #000}
+#info h2{margin:0 0 8px;color:#00d9ff;font-size:24px}
+#info p{margin:6px 0;line-height:1.45}
+#close{margin-top:10px;padding:9px 20px;border:0;border-radius:8px;background:#00d9ff;font-weight:bold}
+#touchMarker{display:none;position:fixed;z-index:2500;width:58px;height:58px;border:3px solid #00d9ff;border-radius:50%;transform:translate(-50%,-50%);box-sizing:border-box;pointer-events:none;box-shadow:0 0 14px #00d9ff}
+#circuitVisionBtn{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;padding:12px 18px;border:0;border-radius:12px;background:#39e6ff;color:#06131c;font-weight:bold;font-size:16px;box-shadow:0 5px 18px #0008}</style>
+</head>
+<body>
+<div id="status">⏳ Memulakan AR...</div>
+<div id="tip">Scan ESP32 → label pin dipaparkan ringkas. Tap mana-mana pin untuk info.</div>
+<div id="touchMarker"></div>
+
+<div id="info">
+<h2 id="infoTitle">GPIO 23</h2>
+<p id="infoType"><b>Digital Input / Output</b></p>
+<p id="infoDesc">Pin GPIO23 boleh digunakan sebagai input atau output digital.</p>
+<button id="close">Tutup</button>
+</div>
+
+<a-scene
+ mindar-image="imageTargetSrc:./targets.mind; autoStart:true; uiLoading:no; uiScanning:no; uiError:no;"
+ embedded color-space="sRGB"
+ renderer="colorManagement:true; physicallyCorrectLights:true;"
+ vr-mode-ui="enabled:false" device-orientation-permission-ui="enabled:false">
+
+<a-camera id="camera" position="0 0 0" look-controls="enabled:false" wasd-controls="enabled:false"></a-camera>
+
+<a-entity mindar-image-target="targetIndex:0">
+<a-entity id="board" position="0 0 0.02" scale="0.82 0.82 0.82">
+
+<a-box position="0 0 0" width=".62" height="1.15" depth=".055" color="#116b98"></a-box>
+
+<!-- WROOM -->
+<a-box position="0 .18 .055" width=".46" height=".47" depth=".075" color="#a4a4a4" material="metalness:.8;roughness:.32"></a-box>
+<a-box position="0 .18 .098" width=".39" height=".36" depth=".018" color="#777"></a-box>
+<a-text value="ESP-WROOM-32" align="center" color="#eeeeee" width=".62" position="0 .18 .12"></a-text>
+
+<!-- EN / BOOT / USB -->
+<a-cylinder id="en" position="-.20 -.43 .11" radius=".055" height=".065" color="#202020"></a-cylinder>
+<a-cylinder id="boot" position=".20 -.43 .11" radius=".055" height=".065" color="#202020"></a-cylinder>
+<a-text value="EN" align="center" color="white" width=".34" position="-.20 -.35 .13"></a-text>
+<a-text value="BOOT" align="center" color="white" width=".43" position=".20 -.35 .13"></a-text>
+<a-box id="usb" position="0 -.545 .09" width=".27" height=".14" depth=".14" color="#c7c9ca" material="metalness:.85;roughness:.28"></a-box>
+<a-box position="0 -.545 .165" width=".17" height=".045" depth=".018" color="#444"></a-box>
+<a-text value="USB" align="center" color="white" width=".42" position="0 -.42 .14"></a-text>
+
+<!-- Surface details -->
+<a-sphere position=".19 -.02 .115" radius=".028" color="#39e66b" material="emissive:#39e66b;emissiveIntensity:.6"></a-sphere>
+<a-box position="-.17 -.03 .08" width=".12" height=".055" depth=".025" color="#222"></a-box>
+<a-box position=".14 -.08 .08" width=".09" height=".045" depth=".025" color="#333"></a-box>
+<a-box position="-.15 -.14 .08" width=".06" height=".045" depth=".025" color="#c8b26a"></a-box>
+<a-box position=".12 -.14 .08" width=".06" height=".045" depth=".025" color="#c8b26a"></a-box>
+
+<!-- COMPLETE 30-PIN HEADER -->
+<a-entity id="leftHeader">
+<a-text value="EN" align="right" color="#f4f4f4" width=".42" position="-.37 0.500 .12"></a-text>
+<a-text value="GPIO36" align="right" color="#f4f4f4" width=".42" position="-.37 0.435 .12"></a-text>
+<a-text value="GPIO39" align="right" color="#f4f4f4" width=".42" position="-.37 0.370 .12"></a-text>
+<a-text value="GPIO34" align="right" color="#f4f4f4" width=".42" position="-.37 0.305 .12"></a-text>
+<a-text value="GPIO35" align="right" color="#f4f4f4" width=".42" position="-.37 0.240 .12"></a-text>
+<a-text value="GPIO32" align="right" color="#f4f4f4" width=".42" position="-.37 0.175 .12"></a-text>
+<a-text value="GPIO33" align="right" color="#f4f4f4" width=".42" position="-.37 0.110 .12"></a-text>
+<a-text value="GPIO25" align="right" color="#f4f4f4" width=".42" position="-.37 0.045 .12"></a-text>
+<a-text value="GPIO26" align="right" color="#f4f4f4" width=".42" position="-.37 -0.020 .12"></a-text>
+<a-text value="GPIO27" align="right" color="#f4f4f4" width=".42" position="-.37 -0.085 .12"></a-text>
+<a-text value="GPIO14" align="right" color="#f4f4f4" width=".42" position="-.37 -0.150 .12"></a-text>
+<a-text value="GPIO12" align="right" color="#f4f4f4" width=".42" position="-.37 -0.215 .12"></a-text>
+<a-text value="GPIO13" align="right" color="#f4f4f4" width=".42" position="-.37 -0.280 .12"></a-text>
+<a-text value="GND" align="right" color="#f4f4f4" width=".42" position="-.37 -0.345 .12"></a-text>
+<a-text value="VIN" align="right" color="#f4f4f4" width=".42" position="-.37 -0.410 .12"></a-text><a-box id="pinL0" class="pinInteractive"
+ data-name="EN" data-type="Enable / Reset" data-desc="Pin EN digunakan untuk reset dan mengaktifkan semula ESP32."
+ position="-.31 0.500 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL1" class="pinInteractive"
+ data-name="GPIO36" data-type="Digital Input" data-desc="GPIO36 ialah pin input digital; pada ESP32 ia juga berkaitan dengan ADC."
+ position="-.31 0.435 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL2" class="pinInteractive"
+ data-name="GPIO39" data-type="Digital Input" data-desc="GPIO39 ialah pin input digital dan boleh digunakan untuk bacaan analog."
+ position="-.31 0.370 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL3" class="pinInteractive"
+ data-name="GPIO34" data-type="Digital Input" data-desc="GPIO34 ialah pin input sahaja dan boleh digunakan untuk bacaan analog."
+ position="-.31 0.305 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL4" class="pinInteractive"
+ data-name="GPIO35" data-type="Digital Input" data-desc="GPIO35 ialah pin input sahaja dan boleh digunakan untuk bacaan analog."
+ position="-.31 0.240 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL5" class="pinInteractive"
+ data-name="GPIO32" data-type="Digital Input / Output" data-desc="GPIO32 boleh digunakan sebagai input atau output digital dan ADC."
+ position="-.31 0.175 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL6" class="pinInteractive"
+ data-name="GPIO33" data-type="Digital Input / Output" data-desc="GPIO33 boleh digunakan sebagai input atau output digital dan ADC."
+ position="-.31 0.110 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL7" class="pinInteractive"
+ data-name="GPIO25" data-type="Digital Input / Output" data-desc="GPIO25 ialah GPIO serbaguna dan menyokong fungsi DAC."
+ position="-.31 0.045 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL8" class="pinInteractive"
+ data-name="GPIO26" data-type="Digital Input / Output" data-desc="GPIO26 ialah GPIO serbaguna dan menyokong fungsi DAC."
+ position="-.31 -0.020 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL9" class="pinInteractive"
+ data-name="GPIO27" data-type="Digital Input / Output" data-desc="GPIO27 ialah GPIO serbaguna."
+ position="-.31 -0.085 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL10" class="pinInteractive"
+ data-name="GPIO14" data-type="Digital Input / Output" data-desc="GPIO14 ialah GPIO serbaguna dan boleh digunakan untuk SPI."
+ position="-.31 -0.150 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL11" class="pinInteractive"
+ data-name="GPIO12" data-type="Digital Input / Output" data-desc="GPIO12 ialah GPIO serbaguna; juga digunakan untuk fungsi SPI."
+ position="-.31 -0.215 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL12" class="pinInteractive"
+ data-name="GPIO13" data-type="Digital Input / Output" data-desc="GPIO13 ialah GPIO serbaguna dan boleh digunakan untuk SPI."
+ position="-.31 -0.280 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL13" class="pinInteractive"
+ data-name="GND" data-type="Ground" data-desc="GND ialah sambungan ground atau bumi litar."
+ position="-.31 -0.345 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box>
+<a-box id="pinL14" class="pinInteractive"
+ data-name="VIN" data-type="Power Input" data-desc="VIN digunakan sebagai input bekalan kuasa kepada papan."
+ position="-.31 -0.410 .06" width=".045" height=".045" depth=".08"
+ color="#d5ae39"></a-box></a-entity>
+<a-entity id="rightHeader">
+<a-text value="GPIO23" align="left" color="#00ffff" width=".42" position=".37 0.500 .14"></a-text>
+<a-text value="GPIO22" align="left" color="#f4f4f4" width=".42" position=".37 0.435 .14"></a-text>
+<a-text value="TXD0" align="left" color="#f4f4f4" width=".42" position=".37 0.370 .14"></a-text>
+<a-text value="RXD0" align="left" color="#f4f4f4" width=".42" position=".37 0.305 .14"></a-text>
+<a-text value="GPIO21" align="left" color="#f4f4f4" width=".42" position=".37 0.240 .14"></a-text>
+<a-text value="GPIO19" align="left" color="#f4f4f4" width=".42" position=".37 0.175 .14"></a-text>
+<a-text value="GPIO18" align="left" color="#f4f4f4" width=".42" position=".37 0.110 .14"></a-text>
+<a-text value="GPIO5" align="left" color="#f4f4f4" width=".42" position=".37 0.045 .14"></a-text>
+<a-text value="TX2" align="left" color="#f4f4f4" width=".42" position=".37 -0.020 .14"></a-text>
+<a-text value="RX2" align="left" color="#f4f4f4" width=".42" position=".37 -0.085 .14"></a-text>
+<a-text value="GPIO4" align="left" color="#f4f4f4" width=".42" position=".37 -0.150 .14"></a-text>
+<a-text value="GPIO2" align="left" color="#f4f4f4" width=".42" position=".37 -0.215 .14"></a-text>
+<a-text value="GPIO15" align="left" color="#f4f4f4" width=".42" position=".37 -0.280 .14"></a-text>
+<a-text value="GND" align="left" color="#f4f4f4" width=".42" position=".37 -0.345 .14"></a-text>
+<a-text value="3.3V" align="left" color="#f4f4f4" width=".42" position=".37 -0.410 .14"></a-text><a-box id="pinR0" class="pinInteractive"
+ data-name="GPIO23" data-type="Digital Input / Output" data-desc="GPIO23 boleh digunakan sebagai input atau output digital."
+ position=".31 0.500 .12" width=".065" height=".055" depth=".10"
+ color="#00d9ff" material="emissive:#00d9ff;emissiveIntensity:1.2" animation__pulse="property:scale;from:1 1 1;to:1.35 1.35 1.35;dur:650;dir:alternate;loop:true"></a-box>
+<a-box id="pinR1" class="pinInteractive"
+ data-name="GPIO22" data-type="Digital Input / Output" data-desc="GPIO22 boleh digunakan sebagai input atau output digital dan biasa digunakan sebagai I2C SCL."
+ position=".31 0.435 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR2" class="pinInteractive"
+ data-name="TXD0" data-type="UART Transmit" data-desc="TXD0 ialah pin penghantaran UART0."
+ position=".31 0.370 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR3" class="pinInteractive"
+ data-name="RXD0" data-type="UART Receive" data-desc="RXD0 ialah pin penerimaan UART0."
+ position=".31 0.305 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR4" class="pinInteractive"
+ data-name="GPIO21" data-type="Digital Input / Output" data-desc="GPIO21 boleh digunakan sebagai input atau output digital dan biasa digunakan sebagai I2C SDA."
+ position=".31 0.240 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR5" class="pinInteractive"
+ data-name="GPIO19" data-type="Digital Input / Output" data-desc="GPIO19 ialah GPIO serbaguna dan biasa digunakan untuk SPI MISO."
+ position=".31 0.175 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR6" class="pinInteractive"
+ data-name="GPIO18" data-type="Digital Input / Output" data-desc="GPIO18 ialah GPIO serbaguna dan biasa digunakan untuk SPI SCK."
+ position=".31 0.110 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR7" class="pinInteractive"
+ data-name="GPIO5" data-type="Digital Input / Output" data-desc="GPIO5 ialah GPIO serbaguna dan biasa digunakan sebagai SPI CS."
+ position=".31 0.045 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR8" class="pinInteractive"
+ data-name="TX2" data-type="UART2 Transmit" data-desc="TX2 ialah pin penghantaran UART2."
+ position=".31 -0.020 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR9" class="pinInteractive"
+ data-name="RX2" data-type="UART2 Receive" data-desc="RX2 ialah pin penerimaan UART2."
+ position=".31 -0.085 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR10" class="pinInteractive"
+ data-name="GPIO4" data-type="Digital Input / Output" data-desc="GPIO4 ialah GPIO serbaguna."
+ position=".31 -0.150 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR11" class="pinInteractive"
+ data-name="GPIO2" data-type="Digital Input / Output" data-desc="GPIO2 ialah GPIO serbaguna dan berkaitan dengan LED terbina dalam pada sesetengah board."
+ position=".31 -0.215 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR12" class="pinInteractive"
+ data-name="GPIO15" data-type="Digital Input / Output" data-desc="GPIO15 ialah GPIO serbaguna."
+ position=".31 -0.280 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR13" class="pinInteractive"
+ data-name="GND" data-type="Ground" data-desc="GND ialah sambungan ground atau bumi litar."
+ position=".31 -0.345 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box>
+<a-box id="pinR14" class="pinInteractive"
+ data-name="3.3V" data-type="Power Output" data-desc="3.3V menyediakan bekalan 3.3 volt untuk litar yang sesuai."
+ position=".31 -0.410 .12" width=".065" height=".055" depth=".10"
+ color="#d5ae39"></a-box></a-entity>
+
+
+
+</a-entity>
+</a-entity>
+</a-scene>
+
+<script>
+const status=document.getElementById("status");
+const info=document.getElementById("info");
+const title=document.getElementById("infoTitle");
+const typeEl=document.getElementById("infoType");
+const desc=document.getElementById("infoDesc");
+const closeBtn=document.getElementById("close");
+const touchMarker=document.getElementById("touchMarker");
+const scene=document.querySelector("a-scene");
+const target=document.querySelector("[mindar-image-target]");
+const cameraEl=document.getElementById("camera");
+const pins=[...document.querySelectorAll(".pinInteractive")];
+let tracking=false;
+let screenPins=[];
+
+scene.addEventListener("arReady",()=>status.textContent="📷 Kamera aktif — scan gambar ESP32");
+scene.addEventListener("arError",()=>status.textContent="❌ AR gagal dimulakan. Benarkan Camera.");
+target.addEventListener("targetFound",()=>{tracking=true;status.textContent="✅ AR BERJAYA — tap mana-mana PIN";});
+target.addEventListener("targetLost",()=>{tracking=false;touchMarker.style.display="none";status.textContent="📷 Halakan kamera pada gambar ESP32";});
+
+function updatePinPositions(){
+ if(!tracking || !cameraEl.object3D) return;
+ const cam=cameraEl.getObject3D("camera");
+ if(!cam) return;
+ const rect=scene.canvas.getBoundingClientRect();
+ screenPins=[];
+ for(const el of pins){
+   el.object3D.updateWorldMatrix(true,false);
+   const p=new THREE.Vector3();
+   el.object3D.getWorldPosition(p);
+   p.project(cam);
+   const x=rect.left+(p.x+1)/2*rect.width;
+   const y=rect.top+(1-p.y)/2*rect.height;
+   screenPins.push({el,x,y});
+ }
+}
+scene.addEventListener("renderstart",()=>{
+ const tick=()=>{updatePinPositions();requestAnimationFrame(tick)}; tick();
+});
+
+function openInfo(el){
+ title.textContent=el.dataset.name;
+ typeEl.innerHTML="<b>"+el.dataset.type+"</b>";
+ desc.textContent=el.dataset.desc;
+
+ if(el.dataset.name==="GPIO23"){
+   title.textContent="GPIO23 — DIGITAL OUTPUT";
+   typeEl.innerHTML="<b>GPIO23 → LED</b>";
+   desc.innerHTML="<div style='margin:8px auto 12px'>"+
+"<span id='g23Lamp' style='display:inline-block;width:48px;height:48px;border-radius:50%;background:#222;border:3px solid #aaa;box-shadow:0 0 4px #000;vertical-align:middle'></span>"+
+"</div><div>STATE: <b id='g23State'>LOW — LED OFF</b></div><br>"+
+"<button id='g23High' style='padding:9px 14px;background:#39e66b;border:0;border-radius:8px;font-weight:bold'>SET HIGH → LED ON</button> "+
+"<button id='g23Low' style='padding:9px 14px;background:#555;color:white;border:0;border-radius:8px;font-weight:bold'>SET LOW → LED OFF</button>";
+   status.textContent="🎓 GPIO23 → LED";
+   info.style.display="block";
+
+   setTimeout(function(){
+     const state=document.getElementById("g23State");
+     const lamp=document.getElementById("g23Lamp");
+     const hi=document.getElementById("g23High");
+     const lo=document.getElementById("g23Low");
+     if(hi) hi.onclick=function(){
+       state.textContent="HIGH — LED ON";state.style.color="#39e66b";
+       lamp.style.background="#39e66b";
+       lamp.style.borderColor="#d9ffe4";
+       lamp.style.boxShadow="0 0 10px #39e66b, 0 0 24px #39e66b, 0 0 42px #39e66b";
+     };
+     if(lo) lo.onclick=function(){
+       state.textContent="LOW — LED OFF";state.style.color="white";
+       lamp.style.background="#222";
+       lamp.style.borderColor="#aaa";
+       lamp.style.boxShadow="0 0 4px #000";
+     };
+   },0);
+   return;
+ }
+
+ info.style.display="block";
+ status.textContent="ℹ️ "+el.dataset.name+" dipilih";
+}
+
+function findPin(x,y){
+ let best=null,bestD=Infinity;
+ for(const p of screenPins){
+   const dx=x-p.x,dy=y-p.y,d=Math.sqrt(dx*dx+dy*dy);
+   // Larger touch radius, but prevent adjacent pins from stealing the tap.
+   const r=26;
+   if(d<r && d<bestD){best=p;bestD=d;}
+ }
+ return best;
+}
+
+function handlePointer(e){
+ if(!tracking || !screenPins.length) return;
+ let x,y;
+ if(e.touches && e.touches.length){x=e.touches[0].clientX;y=e.touches[0].clientY;}
+ else {x=e.clientX;y=e.clientY;}
+ const hit=findPin(x,y);
+ if(hit){
+   if(e.cancelable)e.preventDefault();
+   e.stopPropagation();
+   touchMarker.style.left=hit.x+"px";
+   touchMarker.style.top=hit.y+"px";
+   touchMarker.style.display="block";
+   openInfo(hit.el);
+ }
+}
+window.addEventListener("touchstart",handlePointer,{passive:false});
+window.addEventListener("touchend",handlePointer,{passive:false});
+window.addEventListener("click",handlePointer,{passive:false});
+closeBtn.addEventListener("click",()=>info.style.display="none");
+</script>
+<button id="circuitVisionBtn" onclick="location.href='circuit-vision-ai.html'">🔧 CHECK CIRCUIT AI</button></body>
+</html>
